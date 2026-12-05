@@ -1,0 +1,72 @@
+name: Release (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing version tag, exactly x.y.z without v
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Require a plain version tag
+        run: |
+          node -e 'if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(process.env.RELEASE_TAG || "")) { throw new Error("Use an x.y.z tag without v or prerelease suffixes."); }'
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Validate release metadata
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const read = path => JSON.parse(fs.readFileSync(path, 'utf8'));
+          const tag = process.env.RELEASE_TAG;
+          const manifest = read('manifest.json');
+          const pkg = read('package.json');
+          const versions = read('versions.json');
+          if (manifest.id !== 'mneme') throw new Error('Unexpected plugin ID.');
+          if (manifest.version !== tag || pkg.version !== tag) throw new Error('Tag, manifest and package versions must match.');
+          if (versions[tag] !== manifest.minAppVersion) throw new Error('versions.json must match minAppVersion for this release.');
+          NODE
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Verify individual release assets
+        run: |
+          test -s main.js
+          test -s manifest.json
+          test -s styles.css
+          git diff --exit-code -- manifest.json versions.json package.json package-lock.json
+      - name: Create a draft release
+        run: |
+          gh release create "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "$RELEASE_TAG" \
+            --generate-notes \
+            --draft \
+            main.js manifest.json styles.css

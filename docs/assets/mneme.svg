@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 140" role="img" aria-labelledby="title desc">
+  <title id="title">Mneme</title>
+  <desc id="desc">Cerebro de perfil de silueta orgánica y círculos de tamaño variable, con un único círculo rojo rodeado por círculos grises.</desc>
+  <circle cx="59" cy="25" r="4" fill="#a7a8a3"/>
+  <circle cx="75" cy="23" r="5" fill="#a7a8a3"/>
+  <circle cx="91" cy="25" r="5" fill="#a7a8a3"/>
+  <circle cx="107" cy="28" r="4" fill="#a7a8a3"/>
+  <circle cx="40" cy="38" r="4.5" fill="#a7a8a3"/>
+  <circle cx="55" cy="39" r="5.5" fill="#a7a8a3"/>
+  <circle cx="72" cy="38" r="6" fill="#a7a8a3"/>
+  <circle cx="89" cy="40" r="6" fill="#a7a8a3"/>
+  <circle cx="106" cy="42" r="5.5" fill="#a7a8a3"/>
+  <circle cx="122" cy="40" r="4.5" fill="#a7a8a3"/>
+  <circle cx="28" cy="53" r="4" fill="#a7a8a3"/>
+  <circle cx="43" cy="54" r="5.5" fill="#a7a8a3"/>
+  <circle cx="60" cy="55" r="6" fill="#a7a8a3"/>
+  <circle cx="77" cy="54" r="6" fill="#a7a8a3"/>
+  <circle cx="94" cy="55" r="6" fill="#a7a8a3"/>
+  <circle cx="111" cy="58" r="6" fill="#a7a8a3"/>
+  <circle cx="130" cy="55" r="5" fill="#a7a8a3"/>
+  <circle cx="24" cy="69" r="4" fill="#a7a8a3"/>
+  <circle cx="39" cy="71" r="5" fill="#a7a8a3"/>
+  <circle cx="56" cy="72" r="6" fill="#a7a8a3"/>
+  <circle cx="73" cy="71" r="6" fill="#a7a8a3"/>
+  <circle cx="90" cy="71" r="5.5" fill="#cf2c22"/>
+  <circle cx="107" cy="74" r="6" fill="#a7a8a3"/>
+  <circle cx="124" cy="72" r="5" fill="#a7a8a3"/>
+  <circle cx="139" cy="69" r="3.5" fill="#a7a8a3"/>
+  <circle cx="31" cy="84" r="4" fill="#a7a8a3"/>
+  <circle cx="47" cy="87" r="5.5" fill="#a7a8a3"/>
+  <circle cx="64" cy="88" r="5.5" fill="#a7a8a3"/>
+  <circle cx="81" cy="87" r="5" fill="#a7a8a3"/>
+  <circle cx="98" cy="90" r="5.5" fill="#a7a8a3"/>
+  <circle cx="115" cy="88" r="4.5" fill="#a7a8a3"/>
+  <circle cx="131" cy="85" r="4" fill="#a7a8a3"/>
+  <circle cx="47" cy="101" r="3.5" fill="#a7a8a3"/>
+  <circle cx="63" cy="104" r="4.5" fill="#a7a8a3"/>
+  <circle cx="79" cy="103" r="5" fill="#a7a8a3"/>
+  <circle cx="95" cy="104" r="4" fill="#a7a8a3"/>
+  <circle cx="111" cy="103" r="4.5" fill="#a7a8a3"/>
+  <circle cx="125" cy="102" r="4.5" fill="#a7a8a3"/>
+  <circle cx="95" cy="117" r="3.5" fill="#a7a8a3"/>
+  <circle cx="108" cy="117" r="4" fill="#a7a8a3"/>
+  <circle cx="122" cy="115" r="3.5" fill="#a7a8a3"/>
+  <circle cx="96" cy="130" r="3" fill="#a7a8a3"/>
+</svg>
