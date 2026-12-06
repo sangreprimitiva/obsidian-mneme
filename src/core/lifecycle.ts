@@ -18,8 +18,19 @@ export async function initialize(plugin: MnemeController): Promise<void> {    co
     const indexChangedFile = (file: import('obsidian').TAbstractFile): void => { if (file instanceof TFile && parseFilename(file.path)) void plugin.indexFile(file); };
     plugin.registerEvent(plugin.app.vault.on('create', indexChangedFile));
     plugin.registerEvent(plugin.app.vault.on('modify', indexChangedFile));
-    plugin.registerEvent(plugin.app.vault.on('delete', file => { if (plugin.notes.delete(file.path)) plugin.scheduleRefresh(); }));
-    plugin.registerEvent(plugin.app.vault.on('rename', (file, oldPath) => { plugin.notes.delete(oldPath); plugin.fileVersions.set(oldPath, (plugin.fileVersions.get(oldPath) || 0) + 1); if (file instanceof TFile && parseFilename(file.path)) void plugin.indexFile(file); else plugin.scheduleRefresh(); }));
+    const saveRemappedState = (): void => {
+      window.clearTimeout(plugin.saveTimer);
+      plugin.saveTimer = window.setTimeout(() => { void plugin.persistState().catch(error => console.error('[Mneme]', error)); }, 400);
+    };
+    plugin.registerEvent(plugin.app.vault.on('delete', file => { if (plugin.storage.remapPaths(file.path)) saveRemappedState(); plugin.scheduleRefresh(); }));
+    plugin.registerEvent(plugin.app.vault.on('rename', (file, oldPath) => {
+      const stateChanged = plugin.storage.remapPaths(oldPath, file.path);
+      if (file instanceof TFile && parseFilename(file.path)) void plugin.indexFile(file);
+      else if (!(file instanceof TFile) && (plugin.storage.isArchiveFolder(file.path) || plugin.storage.isArchiveFolder(oldPath))) void plugin.indexAll();
+      else plugin.scheduleRefresh();
+      if (stateChanged) saveRemappedState();
+      plugin.decorateEditors();
+    }));
     plugin.registerEvent(plugin.app.metadataCache.on('changed', file => { if (parseFilename(file.path)) void plugin.indexFile(file); }));
     plugin.registerEvent(plugin.app.workspace.on('file-open', file => plugin.onFileOpen(file)));
     plugin.registerEvent(plugin.app.workspace.on('active-leaf-change', () => plugin.decorateEditors()));
@@ -38,6 +49,7 @@ export async function initialize(plugin: MnemeController): Promise<void> {    co
       registerKeyboard(win.document); setShell(plugin.app.workspace, plugin.shellEnabled, win.document);
     }));
     plugin.app.workspace.onLayoutReady(async () => {
+      await plugin.storage.migrateLegacy(); if (plugin.stopped) return;
       await plugin.indexAll(); if (plugin.stopped) return;
       await plugin.enableShell();
     });

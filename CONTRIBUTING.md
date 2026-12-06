@@ -11,7 +11,8 @@ Keep `src/main.ts` focused on the plugin lifecycle. Separate the note domain, vi
 
 ## Behavior to preserve
 
-- Each thought is a root Markdown file named `YYYY-MM-DD-hh-mm-ss.md`. Its filename determines its date, and creation resolves collisions without overwriting another note.
+- Each new thought is a Markdown file at `Pensamientos/YYYY/MM/YYYY-MM-DD-hh-mm-ss.md`. Its filename determines its date, and creation resolves collisions without overwriting another note, including across month and year boundaries.
+- Older timestamp notes in the vault root remain readable during migration. Organization must be idempotent, preserve existing destinations, and use Obsidian's file manager so link updates follow the user's preferences.
 - New notes open in editing mode with `# ` ready for a title. Existing notes open in reading mode.
 - Reading and editing controls remain visible. **Save** appears to their left during editing without moving the mode switch.
 - Saving, selecting reading mode, and Ctrl/Cmd + Enter share the same persistence path. Native saving finishes first; errors or newly arriving changes keep the note editable.
@@ -32,7 +33,7 @@ npm test
 npm run build
 ```
 
-Install the generated `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/mneme/` in a development vault. Check reading and editing, button and keyboard saving, search, the calendar, images, both deletion dialogs, language selection, and returning to the standard workspace. For layout changes, check narrow windows and desktop window controls. Use synthetic notes rather than personal contents.
+Install the generated `main.js`, `manifest.json`, and `styles.css` into `.obsidian/plugins/mneme/` in a development vault. Check reading and editing, button and keyboard saving, search across years and months, the calendar, images, both deletion dialogs, language selection, and returning to the standard workspace. Check initial folder creation, root-note migration, existing destination collisions, folder renames, and note moves. For layout changes, check narrow windows and desktop window controls. Use synthetic notes rather than personal contents.
 
 Tests that create files in Obsidian must identify their own fixtures, reject existing paths, suspend unrelated synchronization during the test, and clean up only the files they created. Prefer in-memory vaults for domain and controller tests. Desktop tests do not replace testing on iOS and Android.
 

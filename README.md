@@ -14,7 +14,7 @@ Mneme helps you capture individual ideas, observations, and opinions as Markdown
 
 ## Features
 
-- **One thought per file.** Each note is a Markdown file named `YYYY-MM-DD-hh-mm-ss.md`. Its filename records when it was created.
+- **One thought per file.** Each note is a Markdown file named `YYYY-MM-DD-hh-mm-ss.md`, organized under `Pensamientos/YYYY/MM/`. Its filename records when it was created.
 - **An archive you can scan.** Notes appear from newest to oldest, with their title, date, time, opening text, and an image thumbnail when available.
 - **A calendar across three scales.** Navigate by day, month, or year. Markers show which periods contain notes.
 - **Text and tag search.** Combine words, quoted phrases, tags such as `#ideas`, and nested tags such as `#ideas/design`.
@@ -43,13 +43,24 @@ Mneme opens its workspace when enabled. Its logo is included, so no additional a
 
 ## Writing and navigation
 
-Create a thought with the archive's main button or Ctrl/Cmd + N. Notes are created in the vault root using local time, for example `2026-12-05-18-42-09.md`. The date comes from the filename, rather than the file's modification time. Changing time zones does not reinterpret an existing note's date.
+Create a thought with the archive's main button or Ctrl/Cmd + N. Mneme creates the required year and month folders automatically, using local time:
+
+```text
+Pensamientos/
+  2026/
+    11/
+      2026-11-08-09-15-30.md
+    12/
+      2026-12-05-18-42-09.md
+```
+
+The filename determines the note's date for sorting, the calendar, and search filters; folder names and file modification times do not replace that date. Changing time zones does not reinterpret an existing note's date. The `Pensamientos` folder name stays the same when you change the interface language.
 
 Each new note starts with `# ` and the cursor ready for a title. Write the body using Obsidian's Markdown editor, including links, tags, and pasted or dragged images. Attachments follow your vault's settings.
 
 The book and pencil controls select reading and editing mode. Save appears during editing; selecting reading mode also saves pending changes before switching. Obsidian's normal automatic saving continues to work.
 
-Only root Markdown files matching Mneme's filename format appear in the archive. Other vault files remain available through Obsidian. Use the archive's options menu to restore the standard Obsidian workspace; disabling Mneme also restores it.
+The archive, calendar, text and tag search, image previews, editing, and deletion work across the organized notes. Other vault files remain available through Obsidian. Use the archive's options menu to restore the standard Obsidian workspace; disabling Mneme also restores it.
 
 | Action | Shortcut |
 | --- | --- |
@@ -58,6 +69,12 @@ Only root Markdown files matching Mneme's filename format appear in the archive.
 | Save and return to reading | Ctrl/Cmd + Enter inside the note editor |
 
 The new-thought, search, and workspace commands are available in the command palette. Additional shortcuts for those commands can be assigned in **Settings → Hotkeys**.
+
+### Existing vaults
+
+When enabled, Mneme organizes older timestamp-named notes from the vault root into the same year and month structure. Moves use Obsidian's file manager so link updates follow your vault preferences. Running organization again does not move notes that are already organized.
+
+If a destination already exists, Mneme preserves both files, leaves the root note in place, and reports that organization is incomplete. That root note remains available in the archive and search. Timestamp notes elsewhere inside `Pensamientos` are also recognized, even when a folder name differs from the filename's date. Files outside `Pensamientos` that are not legacy root notes are not included.
 
 ## Language
 
@@ -73,7 +90,7 @@ Mneme itself does not require an account or a network connection to create, edit
 
 Notes and attachments remain ordinary files in your vault. The search index is held in memory, and the language preference and last opened note's path are stored in the plugin's local `data.json`. Mneme includes no telemetry, advertising, remote code downloads, or independent updater.
 
-The archive checks only the vault root for timestamp-named notes; it does not recursively scan unrelated folders. **Copy text** writes the selected thought to the clipboard only when you choose that action. Mneme does not read the clipboard.
+The archive reads timestamp-named notes throughout `Pensamientos` and recognizes older notes in the vault root. It does not recursively scan unrelated folders. **Copy text** writes the selected thought to the clipboard only when you choose that action. Mneme does not read the clipboard.
 
 Images referenced by HTTP or HTTPS URLs can make network requests when their thumbnails are displayed. Thumbnails use `no-referrer`, but the image host still receives the request and the device's IP address. Obsidian's reader may also load images embedded in a note. Use local attachments to avoid these image requests.
 

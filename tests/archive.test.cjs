@@ -16,9 +16,21 @@ test('filenames preserve all six local civil date fields', () => {
   const date = parseFilename(filename(d));
   assert.equal(date.key, '2026-12-01'); assert.equal(date.hour, 8); assert.equal(date.minute, 4); assert.equal(date.second, 9);
 });
-test('only valid timestamp notes in the vault root enter the archive', () => {
+test('only valid timestamps in legacy root or the thought tree enter the archive', () => {
   for (const name of ['README.md', '2026-12-01.md', 'notas/2026-12-01-00-00-00.md', '2026-2-01-00-00-00.md', '2026-02-30-00-00-00.md', '2025-02-29-00-00-00.md', '2026-13-01-00-00-00.md', '2026-12-00-00-00-00.md', '2026-12-01-24-00-00.md', '2026-12-01-12-60-00.md', '2026-12-01-12-00-60.md']) assert.equal(parseFilename(name), null, name);
   assert.ok(parseFilename('2024-02-29-23-59-59.md'));
+});
+
+test('nested note dates come from the basename even when a note was placed in another month', () => {
+  for (const folder of ['Pensamientos/2026/12', 'Pensamientos/2020/01', 'Pensamientos/imported/older']) {
+    const path = `${folder}/2024-02-29-23-59-59.md`;
+    const date = parseFilename(path);
+    assert.equal(date.key, '2024-02-29'); assert.equal(date.monthKey, '2024-02'); assert.equal(date.yearKey, '2024'); assert.equal(date.sort, '2024-02-29-23-59-59');
+    const note = parseNote(path, '# Café\n\nUna idea de diseño. #ideas/luz\n![](../../../Adjuntos/foto.png)');
+    assert.equal(note.path, path); assert.equal(note.image, '../../../Adjuntos/foto.png');
+    assert.ok(matchesNote(note, 'cafe #ideas', '2024-02')); assert.equal(matchesNote(note, '', '2020'), false);
+  }
+  for (const path of ['/Pensamientos/2024/02/2024-02-29-23-59-59.md', 'Pensamientos/../2024-02-29-23-59-59.md', 'Pensamientos//2024-02-29-23-59-59.md', 'Other/Pensamientos/2024-02-29-23-59-59.md']) assert.equal(parseFilename(path), null);
 });
 test('civil dates are not changed by daylight-saving gaps', () => {
   assert.equal(parseFilename('2026-03-08-02-30-00.md').hour, 2);

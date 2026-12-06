@@ -1,14 +1,17 @@
-import { TFile,getAllTags } from 'obsidian';
-import { parseFilename,parseNote } from '../domain/notes';
+import { getAllTags,type TFile } from 'obsidian';
+import { parseNote } from '../domain/notes';
 import type { Note } from '../domain/types';
 import type { MnemeController } from './controller';
 
 export class IndexController {
   constructor(readonly host: MnemeController) {}
   async indexAll(): Promise<void> {
-    // Thoughts live only in the vault root; don't recursively enumerate unrelated
-    // notes and attachment folders to build Mneme's archive.
-    const notes = this.host.app.vault.getRoot().children.filter((file): file is TFile => file instanceof TFile && parseFilename(file.path) !== null);
+    // Only the dedicated thought tree and legacy root files are in scope.
+    const notes = this.host.storage.thoughtFiles();
+    const livePaths = new Set(notes.map(file => file.path));
+    for (const path of this.host.notes.keys()) if (!livePaths.has(path)) {
+      this.host.notes.delete(path); this.host.fileVersions.set(path, (this.host.fileVersions.get(path) || 0) + 1);
+    }
     await Promise.all(notes.map(file => this.host.indexFile(file, false)));
     this.host.scheduleRefresh();
   }

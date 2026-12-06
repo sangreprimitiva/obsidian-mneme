@@ -1,20 +1,34 @@
 import type { Note,NoteDate } from './types';
 export const NAV = 'mneme-archive';
 export const EMPTY = 'mneme-blank';
+export const NOTES_FOLDER = 'Pensamientos';
 export const pad = (n: number) => String(n).padStart(2, '0');
 export const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const filename = (d: Date) => `${dayKey(d)}-${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}.md`;
+/** Legacy root thoughts and thoughts anywhere inside the archive stay readable. */
+export function thoughtFilename(path: string): string | null {
+  const parts = path.split('/');
+  if (parts.some(part => !part || part === '.' || part === '..' || part.includes('\\'))) return null;
+  if (parts.length !== 1 && parts[0] !== NOTES_FOLDER) return null;
+  return parts[parts.length - 1] ?? null;
+}
+export function organizedPath(path: string): string | null {
+  const date = parseFilename(path), name = thoughtFilename(path);
+  return date && name ? `${NOTES_FOLDER}/${date.yearKey}/${date.monthKey.slice(5)}/${name}` : null;
+}
+export const notePath = (date: Date): string => `${NOTES_FOLDER}/${date.getFullYear()}/${pad(date.getMonth() + 1)}/${filename(date)}`;
 export const normalize = (text: string) => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es');
 
 export function parseFilename(path: string): NoteDate | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-(\d{2})\.md$/.exec(path);
+  const name = thoughtFilename(path);
+  const match = name && /^(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})-(\d{2})\.md$/.exec(name);
   if (!match) return null;
   const [year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0] = match.slice(1).map(Number);
   if (year < 1000 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) return null;
   // Use a UTC civil date for validation: daylight-saving changes must not hide a note.
   const civil = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
   if (civil.getUTCFullYear() !== year || civil.getUTCMonth() !== month - 1 || civil.getUTCDate() !== day) return null;
-  return { year, month, day, hour, minute, second, key: path.slice(0, 10), monthKey: path.slice(0, 7), yearKey: path.slice(0, 4), sort: path.slice(0, 19) };
+  return { year, month, day, hour, minute, second, key: name.slice(0, 10), monthKey: name.slice(0, 7), yearKey: name.slice(0, 4), sort: name.slice(0, 19) };
 }
 
 export function plainText(text: string): string {

@@ -9,6 +9,7 @@ import { IndexController } from './index';
 import { NavigationController } from './navigation';
 import { LocalizationController } from './localization';
 import { WorkspaceController } from './workspace';
+import { StorageController } from './storage';
 /** Shared runtime state and a stable facade; feature implementations live in controllers. */
 export class MnemeController extends Plugin {
   notes = new Map<string, Note>();
@@ -34,6 +35,7 @@ export class MnemeController extends Plugin {
   readonly deletion = new DeletionController(this);
   readonly navigation = new NavigationController(this);
   readonly localization = new LocalizationController(this);
+  readonly storage = new StorageController(this);
   displayTitle = (note: NoteIdentity): string => note.title || this.i18n.strings.untitled;
   persistState = (): Promise<void> => this.localization.persistState();
   setLanguagePreference = (preference: LanguagePreference): Promise<void> => this.localization.setLanguagePreference(preference);

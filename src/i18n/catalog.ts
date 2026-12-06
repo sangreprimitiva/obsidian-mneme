@@ -2,6 +2,7 @@ export type Language = 'en' | 'es';
 
 /** Every plugin-owned message is required in both catalogs. */
 export interface Messages {
+  migrationDeferred: string;
   archiveTitle: string;
   newThought: string;
   newThoughtShortcut: string;
@@ -99,6 +100,7 @@ export interface Messages {
 
 export const messages: Record<Language, Messages> = {
   en: {
+    migrationDeferred: 'Some existing thoughts could not be organized safely. They remain visible in their original locations. Check for unsaved edits, existing destination files, or write permissions, then reopen the vault.',
     archiveTitle: 'Mneme · thoughts',
     newThought: 'New thought',
     newThoughtShortcut: 'New thought · {shortcut} + N',
@@ -194,6 +196,7 @@ export const messages: Record<Language, Messages> = {
     settingsLanguageSaveError: 'Could not save the language preference. Try again.',
   },
   es: {
+    migrationDeferred: 'No se pudieron organizar algunos pensamientos de forma segura. Siguen visibles en su ubicación original. Revisá si hay cambios sin guardar, archivos de destino existentes o permisos de escritura y volvé a abrir el vault.',
     archiveTitle: 'Mneme · pensamientos',
     newThought: 'Nuevo pensamiento',
     newThoughtShortcut: 'Nuevo pensamiento · {shortcut} + N',

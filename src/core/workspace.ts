@@ -1,5 +1,5 @@
 import { MarkdownView,Notice,TFile,type WorkspaceLeaf } from 'obsidian';
-import { EMPTY,NAV,filename,parseFilename } from '../domain/notes';
+import { EMPTY,NAV,notePath,parseFilename,thoughtFilename } from '../domain/notes';
 import type { NoteMode } from '../domain/types';
 import { setShell } from '../runtime/documents';
 import { leafFilePath,leafType,workspaceLeaves } from '../runtime/obsidian-adapter';
@@ -83,9 +83,12 @@ export class WorkspaceController {
     if (this.host.creating) return;
     this.host.creating = true;
     try {
-      let d = new Date(); let name = filename(d);
+      let d = new Date(); let name = notePath(d);
+      const usedNames = new Set(this.host.storage.thoughtFiles().map(file => thoughtFilename(file.path)));
       // Keep exact YYYY-MM-DD-hh-mm-ss names even if two notes are created in the same second.
-      while (this.host.app.vault.getAbstractFileByPath(name)) { d = new Date(d.getTime() + 1000); name = filename(d); }
+      while (usedNames.has(thoughtFilename(name)) || this.host.app.vault.getAbstractFileByPath(name) || await this.host.app.vault.adapter.exists(name)) { d = new Date(d.getTime() + 1000); name = notePath(d); }
+      await this.host.storage.ensureParent(name);
+      if (this.host.stopped) return;
       const file = await this.host.app.vault.create(name, '# '); await this.host.indexFile(file);
       await this.host.openNote(file.path, true, 'source'); const view = this.host.app.workspace.getActiveViewOfType(MarkdownView); view?.editor?.setCursor({ line: 0, ch: 2 }); view?.editor?.focus();
       if (window.innerWidth < 760) this.host.app.workspace.leftSplit?.collapse();
