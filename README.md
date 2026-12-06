@@ -20,7 +20,7 @@ Mneme helps you capture individual ideas, observations, and opinions as Markdown
 - **Text and tag search.** Combine words, quoted phrases, tags such as `#ideas`, and nested tags such as `#ideas/design`.
 - **Explicit reading and editing.** Existing notes open in reading mode. New notes open in the native Obsidian editor with a heading ready for your title.
 - **Save and return to reading.** Use the Save button or Ctrl/Cmd + Enter. Mneme waits for the native save to finish and keeps the note editable if saving fails or new changes arrive.
-- **Recoverable deletion.** Two confirmations identify the note before moving it to the vault's local `.trash` folder. Cancel either step to keep the file.
+- **Confirmed deletion.** Two confirmations identify the note before applying your Obsidian file deletion preference. Cancel either step to keep the file.
 
 ## Installation
 
@@ -72,6 +72,8 @@ Mneme itself does not require an account or a network connection to create, edit
 ## Data and privacy
 
 Notes and attachments remain ordinary files in your vault. The search index is held in memory, and the language preference and last opened note's path are stored in the plugin's local `data.json`. Mneme includes no telemetry, advertising, remote code downloads, or independent updater.
+
+The archive checks only the vault root for timestamp-named notes; it does not recursively scan unrelated folders. **Copy text** writes the selected thought to the clipboard only when you choose that action. Mneme does not read the clipboard.
 
 Images referenced by HTTP or HTTPS URLs can make network requests when their thumbnails are displayed. Thumbnails use `no-referrer`, but the image host still receives the request and the device's IP address. Obsidian's reader may also load images embedded in a note. Use local attachments to avoid these image requests.
 

@@ -77,9 +77,9 @@ export class DeletionController {
     // No await occurs between this identity check and the destructive API call.
     if (!this.host.deleteIdentityValid(flow)) return false;
     flow.deleting = true;
-    // Obsidian's system=false explicitly selects the recoverable vault-local .trash.
-    // Mneme explicitly promises recoverable vault-local trash, independently of global preferences.
-    await this.host.app.vault.trash(flow.file, false);
+    // Let Obsidian apply the user's trash preference and confirm removal before
+    // changing Mneme's index or navigating away from the note.
+    if (!await this.host.app.fileManager.trashFile(flow.file)) return false;
     this.host.fileVersions.set(flow.path, (this.host.fileVersions.get(flow.path) || 0) + 1);
     this.host.notes.delete(flow.path); this.host.scheduleRefresh();
     if (this.host.lastPath === flow.path) {

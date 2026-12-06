@@ -6,7 +6,10 @@ import type { MnemeController } from './controller';
 export class IndexController {
   constructor(readonly host: MnemeController) {}
   async indexAll(): Promise<void> {
-    await Promise.all(this.host.app.vault.getMarkdownFiles().filter(file => parseFilename(file.path)).map(file => this.host.indexFile(file, false)));
+    // Thoughts live only in the vault root; don't recursively enumerate unrelated
+    // notes and attachment folders to build Mneme's archive.
+    const notes = this.host.app.vault.getRoot().children.filter((file): file is TFile => file instanceof TFile && parseFilename(file.path) !== null);
+    await Promise.all(notes.map(file => this.host.indexFile(file, false)));
     this.host.scheduleRefresh();
   }
   async indexFile(file: TFile, refresh = true): Promise<void> {

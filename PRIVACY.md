@@ -4,13 +4,13 @@ Mneme provides a local interface for Markdown files in an Obsidian vault. It doe
 
 ## Local data
 
-Mneme reads root notes matching `YYYY-MM-DD-hh-mm-ss.md` to build the chronological archive, previews, tags, calendar, and search index in memory. Local attachments are resolved within the vault to display thumbnails.
+Mneme checks the vault root and reads notes matching `YYYY-MM-DD-hh-mm-ss.md` to build the chronological archive, previews, tags, calendar, and search index in memory. It does not recursively enumerate other folders. Local attachments are resolved within the vault to display thumbnails.
 
-The language preference (`auto`, `en`, or `es`) and last opened note's path are stored in `.obsidian/plugins/mneme/data.json`. This file contains no passwords or tokens. Obsidian separately manages its configuration, window layout, automatic saving, and file recovery.
+The language preference (`auto`, `en`, or `es`) and last opened note's path are stored in Mneme's local data file inside the active vault configuration directory (`.obsidian/plugins/mneme/data.json` by default). This file contains no passwords or tokens. Obsidian separately manages its configuration, window layout, automatic saving, and file recovery.
 
-Creating a thought writes a new Markdown file in the vault root. Editing and saving use Obsidian's native editor and persistence. Confirmed deletion moves a note to `.trash`, the vault's local trash folder. Mneme does not provide an external recovery service.
+Creating a thought writes a new Markdown file in the vault root. Editing and saving use Obsidian's native editor and persistence. Confirmed deletion uses Obsidian's file deletion preference. Mneme does not provide an external recovery service.
 
-**Copy text** writes to the clipboard only when selected. Mneme does not read clipboard history.
+**Copy text** writes the selected thought to the clipboard only when selected. Mneme does not read the clipboard or its history.
 
 ## Network requests
 

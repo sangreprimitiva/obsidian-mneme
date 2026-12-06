@@ -16,7 +16,7 @@ Keep `src/main.ts` focused on the plugin lifecycle. Separate the note domain, vi
 - Reading and editing controls remain visible. **Save** appears to their left during editing without moving the mode switch.
 - Saving, selecting reading mode, and Ctrl/Cmd + Enter share the same persistence path. Native saving finishes first; errors or newly arriving changes keep the note editable.
 - The save shortcut applies only inside the note editor. Search fields, dialogs, and text composition retain their own behavior.
-- Deletion requires two confirmations tied to the same file and contents, uses the vault's local trash, and can be canceled at either step.
+- Deletion requires two confirmations tied to the same file and contents, follows Obsidian's file deletion preference, and can be canceled at either step. A cancelled native deletion must preserve the note and archive state.
 - Loading, reloading, changing layout, and disabling must not duplicate views or close user documents.
 - The standard Obsidian workspace remains accessible and is restored when the plugin is disabled.
 - Language changes preserve the note, editor selection, archive filters, and calendar position.
@@ -47,7 +47,7 @@ Commit source code, styles, metadata, tests, and the lockfile. Exclude generated
 1. Set the same `x.y.z` version in `package.json` and `manifest.json`, update the lockfile, and record the minimum supported Obsidian version in `versions.json`.
 2. Run all checks and review the changes.
 3. Create and push a tag matching the version exactly, without a `v` prefix.
-4. Run **Actions → Release (manual) → Run workflow** for that existing tag. The workflow validates the tag and metadata, tests and builds the source, and creates a draft release with individual `main.js`, `manifest.json`, and `styles.css` assets.
-5. Review the draft and its assets before publishing it. A CI run or tag push alone does not publish a release.
+4. The tag starts the **Release** workflow. It validates the metadata, runs the checks, verifies two identical builds, and creates a draft with individual `main.js`, `manifest.json`, and `styles.css` assets and GitHub provenance attestations. To retry manually, run the workflow on that same version tag; do not dispatch a second run while the tag-triggered run is active.
+5. Download the draft assets and verify their attestations with `gh attestation verify <asset> --repo sangreprimitiva/obsidian-mneme --source-ref refs/tags/<version> --source-digest <commit> --deny-self-hosted-runners`. Review the draft before publishing it. A CI run or tag push alone does not publish a release.
 
 Community directory submission is managed separately through [Obsidian Community](https://community.obsidian.md). See the [submission guide](docs/community-submission.md).

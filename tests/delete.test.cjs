@@ -63,13 +63,18 @@ function setup(paths = [CURRENT]) {
   const vault = {
     getAbstractFileByPath: filePath => files.get(filePath),
     async read(file) { await vault.beforeRead?.(file); return file.content; },
-    async trash(file, system) {
-      trash.push({ file, system }); await vault.beforeTrash?.(); files.delete(file.path);
+  };
+  const fileManager = {
+    async trashFile(file) {
+      trash.push({ file }); await vault.beforeTrash?.();
+      if (fileManager.refuseTrash) return false;
+      files.delete(file.path);
       for (const leaf of leaves) if (leaf.view.file === file) await leaf.setViewState({ type: 'empty' });
       vault.afterTrash?.();
+      return true;
     }
   };
-  const plugin = new Mneme(); plugin.app = { vault, workspace }; plugin.stopped = false;
+  const plugin = new Mneme(); plugin.app = { vault, workspace, fileManager }; plugin.stopped = false;
   plugin.notes = new Map([...files].map(([filePath, file]) => [filePath, Mneme.__test.parseNote(filePath, file.content)]));
   plugin.fileVersions = new Map(); plugin.archiveViews = new Set(); plugin.activePath = CURRENT; plugin.lastPath = CURRENT;
   plugin.scheduleRefresh = () => {}; plugin.decorateEditors = () => {}; plugin.saveData = async data => { saved.push(data); };
@@ -79,7 +84,7 @@ function setup(paths = [CURRENT]) {
     leaf.state = { type: 'markdown', state: { file: filePath, mode } }; leaf.view = Object.assign(Object.create(MockMarkdownView.prototype), { file, leaf, getViewType: () => 'markdown' });
     workspace.activeLeaf = leaf; plugin.activePath = filePath; plugin.lastPath = filePath;
   };
-  return { plugin, vault, files, trash, opens, saved, leaves, workspace, current, currentLeaf, makeLeaf };
+  return { plugin, vault, fileManager, files, trash, opens, saved, leaves, workspace, current, currentLeaf, makeLeaf };
 }
 async function begin(state) { const result = state.plugin.requestDelete({ path: CURRENT }); await settle(); assert.equal(modals.length, 1); return { result, first: modals[0] }; }
 async function second(first) { button(first, 'Continuar').click(); await settle(); assert.equal(modals.length, 2); return modals[1]; }
@@ -103,13 +108,22 @@ async function test(name, run) { await nodeTest(name, run); }
   });
   await test('Cancelar on the second confirmation keeps the note intact', async () => {
     const state = setup(); const { result, first } = await begin(state); const final = await second(first);
-    assert.equal(final.title, 'Confirmar eliminación'); assert.equal(focused.textContent, 'Cancelar'); assert.match(final.contentEl.children[0].textContent, /papelera local \(\.trash\)/); assert.match(final.contentEl.children[0].textContent, /GitHub/);
+    assert.equal(final.title, 'Confirmar eliminación'); assert.equal(focused.textContent, 'Cancelar'); assert.match(final.contentEl.children[0].textContent, /preferencia de eliminación de archivos de Obsidian/); assert.match(final.contentEl.children[0].textContent, /GitHub/);
     button(final, 'Cancelar').click(); assert.equal(await result, false); assert.equal(state.trash.length, 0);
   });
-  await test('two confirmations move the same file once to local .trash, never permanent delete', async () => {
+  await test('two confirmations delegate the same file once to Obsidian file deletion preferences', async () => {
     const state = setup(); const { result, first } = await begin(state); const final = await second(first);
     assert.equal(state.trash.length, 0); const confirm = button(final, 'Eliminar nota'); confirm.click(); confirm.click();
-    assert.equal(await result, true); assert.equal(state.trash.length, 1); assert.equal(state.trash[0].file, state.current); assert.equal(state.trash[0].system, false); assert.equal(state.files.has(CURRENT), false);
+    assert.equal(await result, true); assert.equal(state.trash.length, 1); assert.equal(state.trash[0].file, state.current); assert.equal(state.files.has(CURRENT), false);
+  });
+  await test('a declined native deletion preserves the note, index and active view', async () => {
+    const state = setup(); state.fileManager.refuseTrash = true;
+    const { result, first } = await begin(state); const final = await second(first);
+    button(final, 'Eliminar nota').click();
+    assert.equal(await result, false); assert.equal(state.trash.length, 1);
+    assert.equal(state.files.get(CURRENT), state.current); assert.ok(state.plugin.notes.has(CURRENT));
+    assert.equal(state.plugin.lastPath, CURRENT); assert.equal(state.workspace.activeLeaf, state.currentLeaf);
+    assert.equal(state.opens.length, 0); assert.equal(state.saved.length, 0); assert.equal(notices.length, 0);
   });
   await test('content changed after the first confirmation aborts before final deletion', async () => {
     const state = setup(); const { result, first } = await begin(state); const final = await second(first);
@@ -135,7 +149,7 @@ async function test(name, run) { await nodeTest(name, run); }
     const state = setup(); state.current.content = '# Un pensamiento\r\n\r\nTexto de la nota.'; state.current.stat.size = state.current.content.length;
     state.currentLeaf.view.editor = { getValue: () => state.current.content.replace(/\r\n/g, '\n') };
     const { result, first } = await begin(state); button(await second(first), 'Eliminar nota').click();
-    assert.equal(await result, true); assert.equal(state.trash.length, 1); assert.equal(state.trash[0].system, false);
+    assert.equal(await result, true); assert.equal(state.trash.length, 1); assert.equal(state.trash[0].file, state.current);
   });
   await test('a raw newline change still invalidates the vault content snapshot', async () => {
     const state = setup(); state.current.content = '# Un pensamiento\r\n\r\nTexto de la nota.'; state.current.stat.size = state.current.content.length;

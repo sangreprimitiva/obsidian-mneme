@@ -2,6 +2,7 @@ import { MarkdownView,Notice,Platform,TFile,type WorkspaceLeaf } from 'obsidian'
 import { pad,parseFilename } from '../domain/notes';
 import type { NoteMode,SaveOperation } from '../domain/types';
 import { composingKey,nativeView } from '../runtime/obsidian-adapter';
+import { refreshSidebarVisibility } from '../runtime/documents';
 import { waitForLeafIdle } from '../runtime/transitions';
 import { el,iconButton } from '../ui/dom';
 import type { MnemeController } from './controller';
@@ -9,6 +10,7 @@ import type { MnemeController } from './controller';
 export class EditorController {
   constructor(readonly host: MnemeController) {}
   decorateEditors(): void {
+    refreshSidebarVisibility(this.host.app.workspace, this.host.shellEnabled);
     const views = new Set<MarkdownView>();
     for (const leaf of this.host.app.workspace.getLeavesOfType('markdown')) {
       if (!(leaf.view instanceof MarkdownView)) continue;

@@ -4,7 +4,7 @@
 
 This project starts from [obsidianmd/obsidian-sample-plugin](https://github.com/obsidianmd/obsidian-sample-plugin) at commit [`9bb372bc7f23d8b0e3cf0e2f3bb4c6ef26e63b34`](https://github.com/obsidianmd/obsidian-sample-plugin/tree/9bb372bc7f23d8b0e3cf0e2f3bb4c6ef26e63b34).
 
-The scaffold supplies the npm, TypeScript, and esbuild setup, development conventions, and initial automation structure. These files have been adapted for Mneme's modular entry point, validation commands, metadata, and manual release workflow. The sample plugin's demonstration behavior is not included in Mneme.
+The scaffold supplies the npm, TypeScript, and esbuild setup, development conventions, and initial automation structure. These files have been adapted for Mneme's modular entry point, validation commands, metadata, and release workflow. The sample plugin's demonstration behavior is not included in Mneme.
 
 Dynalist Inc.'s copyright notice and the **0BSD** license are retained unchanged in [LICENSE](LICENSE). Use of the scaffold does not imply endorsement or maintenance of Mneme by Obsidian or Dynalist.
 

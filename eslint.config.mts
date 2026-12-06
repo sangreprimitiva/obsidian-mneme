@@ -30,14 +30,6 @@ export default defineConfig(
 	},
 	...obsidianmd.configs.recommended,
 	{
-		files: ['src/core/deletion.ts'],
-		rules: {
-			// Mneme explicitly guarantees recoverable vault-local .trash, regardless
-			// of a global preference that could allow permanent deletion.
-			'obsidianmd/prefer-file-manager-trash-file': 'off',
-		},
-	},
-	{
 		files: ['src/core/lifecycle.ts'],
 		rules: {
 			// Preserve the established Mneme keyboard contract during this migration.

@@ -77,7 +77,7 @@ test('search tokens support multiword quoted phrases', () => {
 const Mneme = context.module.exports;
 const { MnemeArchive, MnemeBlank } = Mneme.__test;
 const MockMarkdownView = context.require('obsidian').MarkdownView;
-context.document = { body: { classList: { add() {} } } };
+context.document = { body: { classList: { add() {} } }, querySelectorAll: () => [] };
 function fakeWorkspace() {
   const leaves = [];
   const classes = { 'mneme-archive': MnemeArchive, 'mneme-blank': MnemeBlank };
