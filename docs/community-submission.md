@@ -6,7 +6,7 @@ Mneme's community directory entry is managed through [Obsidian Community](https:
 
 - Keep the plugin ID stable as `mneme`.
 - Publish the TypeScript source, lockfile, `README.md`, `LICENSE`, `manifest.json`, `versions.json`, privacy documentation, and scaffold attribution.
-- Use a release tag matching `manifest.json` exactly, such as `1.4.0`, without a `v` prefix.
+- Use a release tag matching `manifest.json` exactly, such as `1.4.1`, without a `v` prefix.
 - Attach `main.js`, `manifest.json`, and `styles.css` individually to the release.
 - Keep the release assets reproducible from their tagged source and free of vault data, credentials, and device state.
 - Document local operation, remote images, and optional synchronization.

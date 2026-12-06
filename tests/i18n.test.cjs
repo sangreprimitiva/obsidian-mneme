@@ -115,9 +115,10 @@ function setup(primary = 'en-GB') {
         });
     }
   }
+  const errors = [], notices = [];
   const context = {
-    document: doc, navigator: system, console,
-    require(name) { assert.equal(name, 'obsidian'); return { Plugin, ItemView, MarkdownView, Modal, TFile, PluginSettingTab, Setting, setIcon: (node, icon) => { node.icon = icon; }, Notice: class {} }; }
+    document: doc, navigator: system, console: { ...console, error: (...args) => { errors.push(args); } },
+    require(name) { assert.equal(name, 'obsidian'); return { Plugin, ItemView, MarkdownView, Modal, TFile, PluginSettingTab, Setting, setIcon: (node, icon) => { node.icon = icon; }, Notice: class { constructor(message) { notices.push(message); } } }; }
   };
   const Mneme = loadPlugin(context); const helpers = Mneme.__test;
   const files = new Map([
@@ -156,7 +157,7 @@ function setup(primary = 'en-GB') {
     const view = new helpers.MnemeBlank(blankLeaf, plugin); blankLeaf.view = view; leaves.push(blankLeaf); doc.body.append(view.containerEl);
     void view.onOpen(); return view;
   }
-  return { Mneme, helpers, plugin, doc, system, files, nativeView, leaf, writes, registered, archive, blank, stateCalls: () => stateCalls, editorDecorations: () => editorDecorations };
+  return { Mneme, helpers, plugin, doc, system, files, nativeView, leaf, writes, registered, archive, blank, errors, notices, stateCalls: () => stateCalls, editorDecorations: () => editorDecorations };
 }
 
 test('automatic language follows the primary system language and defaults to English', () => {
@@ -307,19 +308,27 @@ test('settings refresh the native cached definitions before reopening and while 
   assert.deepEqual(s.writes.at(-1), { lastPath: FIRST, languagePreference: 'en' });
 });
 
-test('settings retain the imperative language refresh on supported Obsidian versions without update', async () => {
+test('a failed language save refreshes native settings and permits a later successful choice', async () => {
   const s = setup('es-AR');
   const tab = new s.helpers.LanguageSettingsTab(s.plugin.app, s.plugin);
-  tab.update = undefined; // The declarative settings API was introduced in 1.13.
   s.plugin.languageSettingsTab = tab;
-  tab.display(); assert.match(tab.containerEl.textContent, /^Idioma/);
-  await s.plugin.setLanguagePreference('en');
+  s.plugin.app.setting = { activeTab: tab };
+  tab.update(); assert.match(tab.containerEl.textContent, /^Idioma/);
+  const save = s.plugin.saveData, failure = new Error('Storage is unavailable');
+  s.plugin.saveData = async () => { throw failure; };
+  await tab.containerEl.querySelector('select').onChange('en');
   assert.match(tab.containerEl.textContent, /^LanguageChoose the interface language/);
-  assert.match(tab.containerEl.textContent, /Automatic \(system\)/);
+  assert.equal(tab.searchLabels[0], 'Language');
   assert.equal(tab.containerEl.querySelector('select').value, 'en');
+  assert.equal(s.errors.at(-1)[1], failure);
+  assert.deepEqual(s.notices, [s.plugin.i18n.strings.settingsLanguageSaveError]);
+  assert.equal(s.nativeView.mode, 'source'); assert.equal(s.stateCalls(), 0);
+  s.plugin.saveData = save;
   await tab.containerEl.querySelector('select').onChange('auto');
   assert.match(tab.containerEl.textContent, /^Idioma/);
+  assert.equal(tab.searchLabels[0], 'Idioma');
   assert.equal(tab.containerEl.querySelector('select').value, 'auto');
+  assert.deepEqual(s.writes.at(-1), { lastPath: FIRST, languagePreference: 'auto' });
 });
 
 test('both typed message catalogs contain the same nonempty messages and interpolation tokens', () => {

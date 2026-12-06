@@ -1,8 +1,8 @@
 {
   "id": "mneme",
   "name": "Mneme",
-  "version": "1.4.0",
-  "minAppVersion": "1.11.4",
+  "version": "1.4.1",
+  "minAppVersion": "1.13.0",
   "description": "A chronological thought archive with calendar, search, and native Markdown editing.",
   "author": "sangreprimitiva",
   "authorUrl": "https://github.com/sangreprimitiva",

@@ -24,7 +24,7 @@ Mneme helps you capture individual ideas, observations, and opinions as Markdown
 
 ## Installation
 
-Requires **Obsidian 1.11.4 or later**. See [manifest.json](manifest.json) for the compatibility requirement.
+Requires **Obsidian 1.13.0 or later**. See [manifest.json](manifest.json) for the compatibility requirement.
 
 1. Download `main.js`, `manifest.json`, and `styles.css` from the same [release](https://github.com/sangreprimitiva/obsidian-mneme/releases).
 2. Create `.obsidian/plugins/mneme/` inside your vault.
