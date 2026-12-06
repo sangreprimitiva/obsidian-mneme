@@ -63,15 +63,17 @@ function setup(paths = [CURRENT]) {
   const vault = {
     getAbstractFileByPath: filePath => files.get(filePath),
     async read(file) { await vault.beforeRead?.(file); return file.content; },
+    adapter: { async exists(path) { return files.has(path); } },
   };
   const fileManager = {
+    trashResult: true,
     async trashFile(file) {
       trash.push({ file }); await vault.beforeTrash?.();
       if (fileManager.refuseTrash) return false;
       files.delete(file.path);
       for (const leaf of leaves) if (leaf.view.file === file) await leaf.setViewState({ type: 'empty' });
       vault.afterTrash?.();
-      return true;
+      return fileManager.trashResult;
     }
   };
   const plugin = new Mneme(); plugin.app = { vault, workspace, fileManager }; plugin.stopped = false;
@@ -124,6 +126,26 @@ async function test(name, run) { await nodeTest(name, run); }
     assert.equal(state.files.get(CURRENT), state.current); assert.ok(state.plugin.notes.has(CURRENT));
     assert.equal(state.plugin.lastPath, CURRENT); assert.equal(state.workspace.activeLeaf, state.currentLeaf);
     assert.equal(state.opens.length, 0); assert.equal(state.saved.length, 0); assert.equal(notices.length, 0);
+  });
+  await test('older mobile trashFile can resolve undefined after removing the confirmed file', async () => {
+    const state = setup(); state.fileManager.trashResult = undefined;
+    const { result, first } = await begin(state); const final = await second(first);
+    button(final, 'Eliminar nota').click();
+    assert.equal(await result, true); assert.equal(state.trash.length, 1);
+    assert.equal(state.files.has(CURRENT), false); assert.equal(state.plugin.notes.has(CURRENT), false);
+    assert.equal(notices.at(-1), 'Nota eliminada.'); assert.equal(state.plugin.lastPath, '');
+  });
+  await test('native completion never removes a replacement recreated at the confirmed path', async () => {
+    for (const nativeResult of [true, undefined]) {
+      const state = setup(); state.fileManager.trashResult = nativeResult;
+      const replacement = new TFile(CURRENT, '# Una nota recreada');
+      state.vault.afterTrash = () => state.files.set(CURRENT, replacement);
+      const { result, first } = await begin(state); const final = await second(first);
+      button(final, 'Eliminar nota').click();
+      assert.equal(await result, false); assert.equal(state.trash.length, 1);
+      assert.equal(state.files.get(CURRENT), replacement); assert.ok(state.plugin.notes.has(CURRENT));
+      assert.equal(state.opens.length, 0); assert.equal(state.saved.length, 0); assert.equal(notices.length, 0);
+    }
   });
   await test('content changed after the first confirmation aborts before final deletion', async () => {
     const state = setup(); const { result, first } = await begin(state); const final = await second(first);

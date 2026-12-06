@@ -1,6 +1,6 @@
 {
   "name": "obsidian-mneme",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "A quiet chronological thought archive for Obsidian.",
   "main": "main.js",
   "type": "module",

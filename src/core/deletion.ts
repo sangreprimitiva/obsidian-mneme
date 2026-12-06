@@ -77,9 +77,10 @@ export class DeletionController {
     // No await occurs between this identity check and the destructive API call.
     if (!this.host.deleteIdentityValid(flow)) return false;
     flow.deleting = true;
-    // Let Obsidian apply the user's trash preference and confirm removal before
-    // changing Mneme's index or navigating away from the note.
-    if (!await this.host.app.fileManager.trashFile(flow.file)) return false;
+    // Older mobile releases resolve without a return value. Respect an explicit
+    // refusal and verify disk state before changing the index or navigating.
+    const removed = await this.host.app.fileManager.trashFile(flow.file);
+    if (removed === false || await this.host.app.vault.adapter.exists(flow.path)) return false;
     this.host.fileVersions.set(flow.path, (this.host.fileVersions.get(flow.path) || 0) + 1);
     this.host.notes.delete(flow.path); this.host.scheduleRefresh();
     if (this.host.lastPath === flow.path) {
