@@ -45,6 +45,8 @@ Mneme opens its workspace when enabled and selects the most recent thought by it
 
 The archive's bottom row contains four icon buttons: search, calendar, settings, and new thought. Search, calendar, and settings open as panels above the controls. A short red line beneath the selected icon identifies the active panel. Settings lists synchronization and language, followed by vault switching and Obsidian settings in a separate group. On mobile, these actions replace the native vault-switching row.
 
+![Mneme settings panel](docs/assets/mneme-settings.png)
+
 Create a thought with the **+** button or Ctrl/Cmd + N. Mneme creates the required year and month folders automatically, using local time:
 
 ```text
