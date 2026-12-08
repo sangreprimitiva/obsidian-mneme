@@ -3,9 +3,15 @@ import type { MnemeController } from '../core/controller';
 import { NAV,calendarCells,dayKey,matchesNote,pad } from '../domain/notes';
 import type { CalendarMode } from '../domain/types';
 import { appendLogo,el,iconButton } from './dom';
+type ArchivePanel = 'search' | 'calendar' | 'settings';
+let nextArchiveId = 0;
 export class MnemeArchive extends ItemView {
   query = ''; filter = ''; mode: CalendarMode = 'day'; year = new Date().getFullYear(); month = new Date().getMonth();
-  searchInput!: HTMLInputElement; calendarEl!: HTMLElement; listHeading!: HTMLElement; listEl!: HTMLElement; announcement!: HTMLElement; syncButton!: HTMLButtonElement; syncLabel!: HTMLElement;
+  activePanel: ArchivePanel | null = null;
+  private readonly panelId = `mneme-archive-${++nextArchiveId}`;
+  private panelsEl!: HTMLElement; private searchPanel!: HTMLElement; private settingsPanel!: HTMLElement;
+  private panelButtons = new Map<ArchivePanel, HTMLButtonElement>();
+  searchInput!: HTMLInputElement; calendarEl!: HTMLElement; listHeading!: HTMLElement; listEl!: HTMLElement; announcement!: HTMLElement;
   constructor(leaf: WorkspaceLeaf, readonly plugin: MnemeController) { super(leaf); this.query = ''; this.filter = ''; this.mode = 'day'; this.year = new Date().getFullYear(); this.month = new Date().getMonth(); }
   getViewType() { return NAV; }
   getDisplayText() { return this.plugin.i18n.strings.archiveTitle; }
@@ -21,24 +27,71 @@ export class MnemeArchive extends ItemView {
     appendLogo(brand, this.app.vault, 'mneme-brand-logo', true, t.logoAlt);
     const lettering = el('div', 'mneme-brand-text', undefined, brand);
     el('div', 'mneme-wordmark', 'mneme', lettering);
-    const top = el('div', 'mneme-archive-controls', undefined, this.contentEl);
-    const add = el('button', 'mneme-new', undefined, top); add.type = 'button';
-    setIcon(el('span', 'mneme-new-icon', undefined, add), 'plus'); el('span', '', t.newThought, add);
-    add.setAttribute('aria-label', this.plugin.i18n.format('newThoughtShortcut', { shortcut: Platform.isMacOS || Platform.isIosApp ? '⌘' : 'Ctrl' })); add.addEventListener('click', () => { void this.plugin.newNote(); });
-    const searchWrap = el('div', 'mneme-search', undefined, top); setIcon(el('span', 'mneme-search-icon', undefined, searchWrap), 'search');
-    this.searchInput = el('input', 'mneme-search-input', undefined, searchWrap); this.searchInput.type = 'search'; this.searchInput.value = this.query; this.searchInput.placeholder = t.searchPlaceholder; this.searchInput.setAttribute('aria-label', t.searchLabel);
-    this.searchInput.addEventListener('input', () => { this.query = this.searchInput.value; this.renderList(); });
-    this.searchInput.addEventListener('keydown', event => { if (event.key === 'Escape') { this.searchInput.value = ''; this.query = ''; this.renderList(); event.stopPropagation(); } });
-    this.calendarEl = el('section', 'mneme-calendar', undefined, top); this.calendarEl.setAttribute('aria-label', t.calendarLabel);
     this.listHeading = el('div', 'mneme-list-heading', undefined, this.contentEl);
     this.listEl = el('div', 'mneme-notes', undefined, this.contentEl); this.listEl.setAttribute('aria-label', t.notesNewestFirst);
     this.announcement = el('div', 'mneme-sr-only', undefined, this.contentEl); this.announcement.setAttribute('role', 'status'); this.announcement.setAttribute('aria-live', 'polite');
+    this.panelsEl = el('div', 'mneme-archive-panels', undefined, this.contentEl);
+    this.searchPanel = el('section', 'mneme-search-panel', undefined, this.panelsEl); this.searchPanel.id = `${this.panelId}-search`; this.searchPanel.setAttribute('aria-label', t.searchLabel);
+    const searchWrap = el('div', 'mneme-search', undefined, this.searchPanel); setIcon(el('span', 'mneme-search-icon', undefined, searchWrap), 'search');
+    this.searchInput = el('input', 'mneme-search-input', undefined, searchWrap); this.searchInput.type = 'search'; this.searchInput.value = this.query; this.searchInput.placeholder = t.searchPlaceholder; this.searchInput.setAttribute('aria-label', t.searchLabel);
+    this.searchInput.addEventListener('input', () => { this.query = this.searchInput.value; this.renderList(); });
+    this.searchInput.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (this.query) { this.searchInput.value = ''; this.query = ''; this.renderList(); }
+      else { this.setPanel(null); this.panelButtons.get('search')?.focus(); }
+      event.preventDefault(); event.stopPropagation();
+    });
+    this.calendarEl = el('section', 'mneme-calendar', undefined, this.panelsEl); this.calendarEl.id = `${this.panelId}-calendar`; this.calendarEl.setAttribute('aria-label', t.calendarLabel);
+    this.settingsPanel = el('section', 'mneme-settings-panel', undefined, this.panelsEl); this.settingsPanel.id = `${this.panelId}-settings`; this.settingsPanel.setAttribute('aria-label', t.options);
+    const setting = (action: string, icon: string, label: string, onClick: () => void) => {
+      const button = el('button', 'mneme-settings-option', undefined, this.settingsPanel); button.type = 'button'; button.dataset.settingAction = action;
+      const image = el('span', 'mneme-settings-icon', undefined, button); image.setAttribute('aria-hidden', 'true'); setIcon(image, icon);
+      el('span', 'mneme-settings-label', label, button);
+      button.addEventListener('click', () => { this.setPanel(null); this.panelButtons.get('settings')?.focus(); onClick(); });
+    };
+    setting('sync', 'refresh-cw', t.syncMenu, () => this.plugin.openSync());
+    setting('language', 'languages', t.settingsLanguage, () => this.plugin.openLanguageSettings());
+    el('div', 'mneme-settings-divider', undefined, this.settingsPanel).setAttribute('role', 'separator');
+    setting('vault', 'vault', t.switchVault, () => this.plugin.openVaultSwitcher());
+    setting('obsidian', 'settings', t.obsidianSettings, () => this.plugin.openObsidianSettings());
+    this.settingsPanel.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      this.setPanel(null); this.panelButtons.get('settings')?.focus(); event.preventDefault(); event.stopPropagation();
+    });
     const footer = el('footer', 'mneme-footer', undefined, this.contentEl);
-    this.syncButton = el('button', 'mneme-sync', undefined, footer); this.syncButton.type = 'button'; this.syncButton.setAttribute('data-tooltip-position', 'top');
-    el('span', 'mneme-sync-dot', '', this.syncButton); this.syncLabel = el('span', '', t.savedLocally, this.syncButton);
-    this.syncButton.addEventListener('click', () => this.plugin.openSync());
-    iconButton(footer, 'settings-2', t.options, event => this.plugin.optionsMenu(event)).setAttribute('data-tooltip-position', 'top');
-    this.renderCalendar();
+    const toolbar = el('div', 'mneme-toolbar', undefined, footer); toolbar.setAttribute('role', 'group'); toolbar.setAttribute('aria-label', t.archiveControls);
+    this.panelButtons.clear();
+    for (const [panel, icon, label] of [['search', 'search', t.searchLabel], ['calendar', 'calendar-days', t.calendarLabel], ['settings', 'settings-2', t.options]] as const) {
+      const button = iconButton(toolbar, icon, label, () => {
+        if (this.activePanel === panel) { this.setPanel(null); return; }
+        if (panel === 'search') this.focusSearch();
+        else this.setPanel(panel);
+      }, `mneme-toolbar-button mneme-toolbar-${panel}`);
+      button.dataset.action = panel; button.setAttribute('data-tooltip-position', 'top');
+      button.setAttribute('aria-controls', `${this.panelId}-${panel}`);
+      this.panelButtons.set(panel, button);
+    }
+    const add = iconButton(toolbar, 'plus', this.plugin.i18n.format('newThoughtShortcut', { shortcut: Platform.isMacOS || Platform.isIosApp ? '⌘' : 'Ctrl' }), () => this.plugin.newNote(), 'mneme-toolbar-button mneme-toolbar-new');
+    add.dataset.action = 'new'; add.setAttribute('data-tooltip-position', 'top');
+    this.updatePanels(); this.renderCalendar();
+  }
+  focusSearch(): void {
+    this.setPanel('search'); this.searchInput.focus(); this.searchInput.setSelectionRange(0, this.searchInput.value.length);
+  }
+  private setPanel(panel: ArchivePanel | null): void {
+    const clearSearch = this.activePanel === 'search' && panel !== 'search' && Boolean(this.query);
+    this.activePanel = panel;
+    if (clearSearch) { this.query = ''; this.searchInput.value = ''; this.renderList(); }
+    this.updatePanels();
+  }
+  private updatePanels(): void {
+    this.searchPanel.hidden = this.activePanel !== 'search'; this.calendarEl.hidden = this.activePanel !== 'calendar';
+    this.settingsPanel.hidden = this.activePanel !== 'settings';
+    this.panelsEl.hidden = this.searchPanel.hidden && this.calendarEl.hidden && this.settingsPanel.hidden;
+    for (const [panel, button] of this.panelButtons) {
+      const active = this.activePanel === panel; button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active)); button.setAttribute('aria-expanded', String(active));
+    }
   }
   refreshLanguage(): void {
     const previous = this.searchInput;
@@ -46,28 +99,22 @@ export class MnemeArchive extends ItemView {
     const focused = previous === active;
     const calendarKey = active?.dataset.calendarKey;
     const notePath = active?.dataset.notePath;
+    const toolbarAction = active?.dataset.action;
+    const settingAction = active?.dataset.settingAction;
     const start = previous?.selectionStart ?? 0, end = previous?.selectionEnd ?? start;
     const direction = previous?.selectionDirection ?? 'none';
     const scroll = this.listEl?.scrollTop ?? 0;
-    this.build(); this.refresh(); this.listEl.scrollTop = scroll;
+    const panelScroll = this.panelsEl?.scrollTop ?? 0;
+    this.build(); this.refresh(); this.listEl.scrollTop = scroll; this.panelsEl.scrollTop = panelScroll;
     if (focused) { this.searchInput.focus(); this.searchInput.setSelectionRange(start, end, direction); }
     else if (calendarKey) this.calendarEl.querySelector<HTMLButtonElement>(`[data-calendar-key="${calendarKey}"]`)?.focus();
     else if (notePath) this.listEl.querySelector<HTMLButtonElement>(`[data-note-path="${notePath}"]`)?.focus();
+    else if (toolbarAction) this.contentEl.querySelector<HTMLButtonElement>(`[data-action="${toolbarAction}"]`)?.focus();
+    else if (settingAction) this.settingsPanel.querySelector<HTMLButtonElement>(`[data-setting-action="${settingAction}"]`)?.focus();
   }
   refresh() { if (!this.listEl) return; this.renderCalendar(); this.renderList(); this.refreshStatus(); }
   refreshStatus() {
-    const t = this.plugin.i18n.strings;
-    const sync = this.plugin.syncPlugin();
-    const conflicts = sync?.state?.conflicts?.length;
-    const error = sync?.state?.lastError;
-    const configured = sync?.hasToken?.();
-    const busy = sync?.busy;
-    this.syncButton.classList.toggle('is-warning', Boolean(conflicts || error || !configured));
-    this.syncButton.classList.toggle('is-busy', Boolean(busy));
-    const connected = sync?.settings?.autoSync === false ? t.syncPaused : sync?.settings?.autoSync === true ? t.syncAutomatic : t.syncConnected;
-    const status = busy ? t.syncBusy : conflicts ? t.syncReview : error ? t.syncPending : configured ? connected : t.syncConnect;
-    this.syncLabel.textContent = status;
-    this.syncButton.setAttribute('aria-label', error ? `${status}: ${error}` : configured || busy || conflicts ? status : t.syncConfigure);
+    // Synchronization details are available from the settings panel.
   }
   renderCalendar() {
     const t = this.plugin.i18n.strings;
@@ -135,8 +182,11 @@ export class MnemeArchive extends ItemView {
   renderList() {
     const t = this.plugin.i18n.strings;
     const scroll = this.listEl.scrollTop;
-    this.listHeading.replaceChildren(); el('span', 'mneme-list-label', this.filterLabel(), this.listHeading);
-    if (this.filter) { const clear = el('button', 'mneme-text-button', t.showAll, this.listHeading); clear.type = 'button'; clear.addEventListener('click', () => this.setFilter('')); }
+    this.listHeading.replaceChildren(); this.listHeading.hidden = !this.filter;
+    if (this.filter) {
+      el('span', 'mneme-list-label', this.filterLabel(), this.listHeading);
+      const clear = el('button', 'mneme-text-button', t.showAll, this.listHeading); clear.type = 'button'; clear.addEventListener('click', () => this.setFilter(''));
+    }
     this.listEl.replaceChildren();
     const notes = this.plugin.entries().filter(note => matchesNote(note, this.query, this.filter));
     this.announcement.textContent = this.plugin.i18n.countLabel(notes.length, Boolean(this.query));

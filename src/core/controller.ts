@@ -71,7 +71,9 @@ export class MnemeController extends Plugin {
   imageUrl = (...args: Parameters<NavigationController['imageUrl']>): ReturnType<NavigationController['imageUrl']> => this.navigation.imageUrl(...args);
   syncPlugin = (...args: Parameters<NavigationController['syncPlugin']>): ReturnType<NavigationController['syncPlugin']> => this.navigation.syncPlugin(...args);
   openSync = (...args: Parameters<NavigationController['openSync']>): ReturnType<NavigationController['openSync']> => this.navigation.openSync(...args);
-  optionsMenu = (...args: Parameters<NavigationController['optionsMenu']>): ReturnType<NavigationController['optionsMenu']> => this.navigation.optionsMenu(...args);
+  openObsidianSettings = (...args: Parameters<NavigationController['openObsidianSettings']>): ReturnType<NavigationController['openObsidianSettings']> => this.navigation.openObsidianSettings(...args);
+  openLanguageSettings = (...args: Parameters<NavigationController['openLanguageSettings']>): ReturnType<NavigationController['openLanguageSettings']> => this.navigation.openLanguageSettings(...args);
+  openVaultSwitcher = (...args: Parameters<NavigationController['openVaultSwitcher']>): ReturnType<NavigationController['openVaultSwitcher']> => this.navigation.openVaultSwitcher(...args);
   noteMenu = (...args: Parameters<NavigationController['noteMenu']>): ReturnType<NavigationController['noteMenu']> => this.navigation.noteMenu(...args);
 
 }

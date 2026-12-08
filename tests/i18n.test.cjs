@@ -231,10 +231,13 @@ test('real archive rerender translates labels, dates, aria text and untitled car
   assert.equal(archive.getDisplayText(), 'Mneme · pensamientos'); assert.equal(archive.searchInput.placeholder, 'Buscar palabras o #tags');
   assert.equal(archive.searchInput.attrs['aria-label'], 'Buscar en pensamientos por texto o etiquetas'); assert.match(archive.listEl.textContent, /Sin título/);
   assert.match(archive.calendarEl.querySelector('.mneme-period').textContent, /diciembre/); assert.equal(s.plugin.notes.get(UNTITLED).title, '');
+  assert.equal(archive.contentEl.querySelector('.mneme-toolbar').attrs['aria-label'], 'Controles de pensamientos');
+  assert.equal(archive.contentEl.querySelector('[data-action="new"]').attrs['aria-label'], 'Nuevo pensamiento · Ctrl + N');
 });
 
 test('changing language preserves archive state, search selection and native editor contents in normal mode', async () => {
   const s = setup('en-GB'); const archive = s.archive();
+  archive.focusSearch();
   archive.query = 'ideas'; archive.filter = '2026-12'; archive.year = 2026; archive.month = 11; archive.mode = 'month'; archive.refresh();
   archive.searchInput.value = 'ideas'; archive.searchInput.focus(); archive.searchInput.setSelectionRange(1, 4, 'forward'); archive.listEl.scrollTop = 47;
   s.plugin.shellEnabled = false;
@@ -244,17 +247,20 @@ test('changing language preserves archive state, search selection and native edi
   assert.equal(archive.query, 'ideas'); assert.equal(archive.filter, '2026-12'); assert.equal(archive.year, 2026); assert.equal(archive.month, 11); assert.equal(archive.mode, 'month');
   assert.equal(archive.searchInput.value, 'ideas'); assert.equal(archive.listEl.scrollTop, 47); assert.equal(s.doc.activeElement, archive.searchInput);
   assert.equal(archive.searchInput.selectionStart, 1); assert.equal(archive.searchInput.selectionEnd, 4); assert.equal(archive.searchInput.selectionDirection, 'forward');
+  assert.equal(archive.activePanel, 'search'); assert.equal(archive.contentEl.querySelector('.mneme-search-panel').hidden, false); assert.equal(archive.calendarEl.hidden, true);
   assert.equal(s.leaf.view, native); assert.equal(native.editor, editor); assert.equal(editor.selection, selection); assert.ok(native.contentEl.contains(editorNode));
   assert.deepEqual([...s.files].map(([path, file]) => [path, file.content]), bytes); assert.equal(native.mode, 'source'); assert.equal(s.stateCalls(), 0); assert.equal(s.plugin.shellEnabled, false);
 });
 
 test('calendar markers remain binary and focus survives a language refresh', async () => {
   const s = setup(); const archive = s.archive(); archive.year = 2026; archive.month = 11; archive.mode = 'month'; archive.refresh();
+  for (const click of archive.contentEl.querySelector('[data-action="calendar"]').listeners.click) click({});
   const december = archive.calendarEl.querySelector('[data-calendar-key="2026-12"]'); december.focus();
   assert.ok(december.classList.contains('has-notes')); assert.equal(/\d/.test(december.textContent), false);
   await s.plugin.setLanguagePreference('es');
   const translated = archive.calendarEl.querySelector('[data-calendar-key="2026-12"]');
   assert.ok(translated.classList.contains('has-notes')); assert.equal(s.doc.activeElement, translated); assert.match(translated.attrs['aria-label'], /diciembre/); assert.equal(/\d/.test(translated.textContent), false);
+  assert.equal(archive.activePanel, 'calendar'); assert.equal(archive.calendarEl.hidden, false);
 });
 
 test('the empty view and nondecorative logo update in place', async () => {
@@ -274,12 +280,92 @@ test('an open confirmation keeps the same file, step and pending promise while l
   assert.match(modal.contentEl.textContent, /Sin título/); assert.equal(modal.settled, false); modal.cancel(); assert.equal(await promise, false);
 });
 
-test('English synchronization labels never reuse an external Spanish status formatter', async () => {
+function activate(element, event = {}) { for (const listener of element.listeners.click || []) listener(event); }
+
+test('archive offers four accessible icon controls in the footer without duplicate controls or native titles', () => {
+  const s = setup(); const archive = s.archive(); let created = 0;
+  s.plugin.newNote = async () => { created++; };
+  const toolbar = archive.contentEl.querySelector('.mneme-toolbar');
+  assert.equal(toolbar.parentNode, archive.contentEl.querySelector('.mneme-footer'));
+  assert.deepEqual(toolbar.children.map(button => button.dataset.action), ['search', 'calendar', 'settings', 'new']);
+  assert.deepEqual(toolbar.children.map(button => button.icon), ['search', 'calendar-days', 'settings-2', 'plus']);
+  for (const button of toolbar.children) {
+    assert.ok(button.attrs['aria-label']); assert.equal(button.attrs.title, undefined); assert.equal(button.attrs['data-tooltip-position'], 'top'); assert.equal(button.textContent, '');
+  }
+  assert.equal(archive.contentEl.querySelector('.mneme-new'), null); assert.equal(archive.contentEl.querySelector('.mneme-sync'), null);
+  assert.equal(archive.contentEl.querySelector('.mneme-archive-panels').hidden, true); assert.equal(archive.calendarEl.hidden, true);
+  assert.equal(archive.listHeading.hidden, true); assert.equal(archive.listHeading.textContent, '');
+  activate(toolbar.children[3]); assert.equal(created, 1);
+});
+
+test('search and calendar toggle exclusively and closing search removes its hidden text filter', () => {
   const s = setup(); const archive = s.archive();
-  s.plugin.syncPlugin = () => ({ hasToken: () => true, busy: true, statusText() { throw new Error('External statusText must not be used'); } });
-  archive.refreshStatus(); assert.equal(archive.syncLabel.textContent, 'Synchronizing with GitHub'); assert.equal(archive.syncButton.attrs['aria-label'], 'Synchronizing with GitHub');
-  s.plugin.syncPlugin = () => ({ hasToken: () => true, state: { lastError: 'Token vencido' }, statusText() { throw new Error('External statusText must not be used'); } });
-  archive.refreshStatus(); assert.equal(archive.syncLabel.textContent, 'Synchronization pending'); assert.match(archive.syncButton.attrs['aria-label'], /^Synchronization pending: Token vencido$/);
+  const search = archive.contentEl.querySelector('[data-action="search"]'), calendar = archive.contentEl.querySelector('[data-action="calendar"]');
+  activate(search); assert.equal(archive.activePanel, 'search'); assert.equal(s.doc.activeElement, archive.searchInput);
+  assert.equal(search.attrs['aria-expanded'], 'true'); assert.equal(search.classList.contains('is-active'), true); assert.equal(archive.calendarEl.hidden, true);
+  archive.setFilter('2026-12'); archive.searchInput.value = '#ideas';
+  for (const listener of archive.searchInput.listeners.input) listener({});
+  assert.equal(archive.listEl.querySelectorAll('.mneme-card').length, 1);
+  activate(calendar);
+  assert.equal(archive.activePanel, 'calendar'); assert.equal(archive.query, ''); assert.equal(archive.searchInput.value, ''); assert.equal(archive.filter, '2026-12');
+  assert.equal(archive.contentEl.querySelector('.mneme-search-panel').hidden, true); assert.equal(archive.calendarEl.hidden, false);
+  assert.equal(search.attrs['aria-pressed'], 'false'); assert.equal(calendar.attrs['aria-pressed'], 'true'); assert.equal(archive.listEl.querySelectorAll('.mneme-card').length, 2);
+  activate(calendar); assert.equal(archive.activePanel, null); assert.equal(archive.contentEl.querySelector('.mneme-archive-panels').hidden, true);
+  assert.equal(archive.listHeading.hidden, false); assert.match(archive.listHeading.textContent, /December/); activate(archive.listHeading.querySelector('button')); assert.equal(archive.filter, ''); assert.equal(archive.listEl.querySelectorAll('.mneme-card').length, 3); assert.equal(archive.listHeading.hidden, true);
+});
+
+test('search command reveals the panel idempotently, selects the query and Escape clears then closes it', () => {
+  const s = setup(); const archive = s.archive(); const search = archive.contentEl.querySelector('[data-action="search"]');
+  archive.focusSearch(); archive.searchInput.value = 'ideas';
+  for (const listener of archive.searchInput.listeners.input) listener({});
+  archive.focusSearch(); assert.equal(archive.query, 'ideas'); assert.equal(archive.activePanel, 'search');
+  assert.equal(archive.searchInput.selectionStart, 0); assert.equal(archive.searchInput.selectionEnd, 5);
+  const event = { key: 'Escape', preventDefault() {}, stopPropagation() {} };
+  for (const listener of archive.searchInput.listeners.keydown) listener(event);
+  assert.equal(archive.query, ''); assert.equal(archive.activePanel, 'search'); assert.equal(archive.listEl.querySelectorAll('.mneme-card').length, 3);
+  for (const listener of archive.searchInput.listeners.keydown) listener(event);
+  assert.equal(archive.activePanel, null); assert.equal(s.doc.activeElement, search); assert.equal(search.attrs['aria-expanded'], 'false');
+});
+
+test('settings open inline with ordered groups and remain exclusive with search and calendar', () => {
+  const s = setup(); const archive = s.archive(); const settings = archive.contentEl.querySelector('[data-action="settings"]');
+  const panel = archive.contentEl.querySelector('.mneme-settings-panel'), search = archive.contentEl.querySelector('[data-action="search"]'), calendar = archive.contentEl.querySelector('[data-action="calendar"]');
+  assert.equal(panel.hidden, true); assert.equal(settings.attrs['aria-haspopup'], undefined); assert.equal(settings.attrs['aria-controls'], panel.id);
+  activate(settings); assert.equal(archive.activePanel, 'settings'); assert.equal(settings.attrs['aria-expanded'], 'true'); assert.equal(settings.attrs['aria-pressed'], 'true');
+  assert.equal(panel.hidden, false); assert.equal(archive.contentEl.querySelector('.mneme-archive-panels').hidden, false); assert.equal(archive.calendarEl.hidden, true);
+  assert.deepEqual(panel.children.map(row => row.dataset.settingAction || row.attrs.role), ['sync', 'language', 'separator', 'vault', 'obsidian']);
+  assert.deepEqual(panel.querySelectorAll('.mneme-settings-label').map(label => label.textContent), ['GitHub synchronization', 'Language', 'Switch vault', 'Obsidian settings']);
+  assert.deepEqual(panel.querySelectorAll('.mneme-settings-icon').map(icon => icon.icon), ['refresh-cw', 'languages', 'vault', 'settings']);
+  for (const icon of panel.querySelectorAll('.mneme-settings-icon')) assert.equal(icon.attrs['aria-hidden'], 'true');
+  assert.equal(panel.textContent.includes('standard Obsidian interface'), false);
+  activate(calendar); assert.equal(panel.hidden, true); assert.equal(archive.calendarEl.hidden, false); assert.equal(settings.attrs['aria-expanded'], 'false');
+  activate(search); archive.searchInput.value = '#ideas'; for (const listener of archive.searchInput.listeners.input) listener({});
+  assert.equal(archive.listEl.querySelectorAll('.mneme-card').length, 1);
+  activate(settings); assert.equal(archive.query, ''); assert.equal(archive.listEl.querySelectorAll('.mneme-card').length, 3); assert.equal(archive.contentEl.querySelector('.mneme-search-panel').hidden, true);
+  activate(settings); assert.equal(archive.activePanel, null); assert.equal(panel.hidden, true); assert.equal(archive.contentEl.querySelector('.mneme-archive-panels').hidden, true);
+});
+
+test('each settings action closes the panel and restores toolbar focus before opening its native destination', () => {
+  const s = setup(); const archive = s.archive(); const settings = archive.contentEl.querySelector('[data-action="settings"]'); const calls = [];
+  for (const [action, method] of [['sync', 'openSync'], ['language', 'openLanguageSettings'], ['vault', 'openVaultSwitcher'], ['obsidian', 'openObsidianSettings']]) {
+    s.plugin[method] = () => { assert.equal(archive.activePanel, null); assert.equal(s.doc.activeElement, settings); calls.push(action); };
+    activate(settings); const row = archive.contentEl.querySelector(`[data-setting-action="${action}"]`); row.focus(); activate(row);
+    assert.equal(settings.attrs['aria-expanded'], 'false'); assert.equal(archive.contentEl.querySelector('.mneme-archive-panels').hidden, true);
+  }
+  assert.deepEqual(calls, ['sync', 'language', 'vault', 'obsidian']); assert.equal(s.stateCalls(), 0);
+});
+
+test('language refresh preserves the inline settings panel and focused action, and Escape closes it', async () => {
+  const s = setup(); const archive = s.archive(); let settings = archive.contentEl.querySelector('[data-action="settings"]');
+  activate(settings); archive.contentEl.querySelector('[data-setting-action="vault"]').focus(); archive.contentEl.querySelector('.mneme-archive-panels').scrollTop = 17;
+  await s.plugin.setLanguagePreference('es'); settings = archive.contentEl.querySelector('[data-action="settings"]');
+  const panel = archive.contentEl.querySelector('.mneme-settings-panel');
+  assert.equal(archive.activePanel, 'settings'); assert.equal(panel.hidden, false); assert.equal(settings.attrs['aria-expanded'], 'true');
+  assert.deepEqual(panel.querySelectorAll('.mneme-settings-label').map(label => label.textContent), ['Sincronización con GitHub', 'Idioma', 'Cambiar de vault', 'Ajustes de Obsidian']);
+  assert.equal(s.doc.activeElement, panel.querySelector('[data-setting-action="vault"]')); assert.equal(archive.contentEl.querySelector('.mneme-archive-panels').scrollTop, 17);
+  let prevented = 0, stopped = 0;
+  for (const listener of panel.listeners.keydown) listener({ key: 'Escape', preventDefault() { prevented++; }, stopPropagation() { stopped++; } });
+  assert.equal(archive.activePanel, null); assert.equal(s.doc.activeElement, settings); assert.equal(panel.hidden, true); assert.equal(settings.attrs['aria-expanded'], 'false'); assert.equal(prevented, 1); assert.equal(stopped, 1);
 });
 
 test('settings refresh the native cached definitions before reopening and while visible', async () => {

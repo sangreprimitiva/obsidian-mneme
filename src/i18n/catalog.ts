@@ -4,6 +4,7 @@ export type Language = 'en' | 'es';
 export interface Messages {
   migrationDeferred: string;
   archiveTitle: string;
+  archiveControls: string;
   newThought: string;
   newThoughtShortcut: string;
   searchPlaceholder: string;
@@ -70,8 +71,8 @@ export interface Messages {
   commandOpenArchive: string;
   commandToggleInterface: string;
   syncMenu: string;
+  switchVault: string;
   obsidianSettings: string;
-  showObsidianInterface: string;
   copyText: string;
   copiedText: string;
   copyError: string;
@@ -102,6 +103,7 @@ export const messages: Record<Language, Messages> = {
   en: {
     migrationDeferred: 'Some existing thoughts could not be organized safely. They remain visible in their original locations. Check for unsaved edits, existing destination files, or write permissions, then reopen the vault.',
     archiveTitle: 'Mneme · thoughts',
+    archiveControls: 'Thought controls',
     newThought: 'New thought',
     newThoughtShortcut: 'New thought · {shortcut} + N',
     searchPlaceholder: 'Search words or #tags',
@@ -168,8 +170,8 @@ export const messages: Record<Language, Messages> = {
     commandOpenArchive: 'Open thought archive',
     commandToggleInterface: 'Show or hide the standard Obsidian interface',
     syncMenu: 'GitHub synchronization',
+    switchVault: 'Switch vault',
     obsidianSettings: 'Obsidian settings',
-    showObsidianInterface: 'Show the standard Obsidian interface',
     copyText: 'Copy text',
     copiedText: 'Thought copied.',
     copyError: 'Could not copy the text.',
@@ -198,6 +200,7 @@ export const messages: Record<Language, Messages> = {
   es: {
     migrationDeferred: 'No se pudieron organizar algunos pensamientos de forma segura. Siguen visibles en su ubicación original. Revisá si hay cambios sin guardar, archivos de destino existentes o permisos de escritura y volvé a abrir el vault.',
     archiveTitle: 'Mneme · pensamientos',
+    archiveControls: 'Controles de pensamientos',
     newThought: 'Nuevo pensamiento',
     newThoughtShortcut: 'Nuevo pensamiento · {shortcut} + N',
     searchPlaceholder: 'Buscar palabras o #tags',
@@ -264,8 +267,8 @@ export const messages: Record<Language, Messages> = {
     commandOpenArchive: 'Abrir archivo de pensamientos',
     commandToggleInterface: 'Mostrar u ocultar la interfaz normal de Obsidian',
     syncMenu: 'Sincronización con GitHub',
+    switchVault: 'Cambiar de vault',
     obsidianSettings: 'Ajustes de Obsidian',
-    showObsidianInterface: 'Mostrar interfaz normal de Obsidian',
     copyText: 'Copiar texto',
     copiedText: 'Pensamiento copiado.',
     copyError: 'No se pudo copiar el texto.',

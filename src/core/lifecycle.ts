@@ -51,7 +51,7 @@ export async function initialize(plugin: MnemeController): Promise<void> {    co
     plugin.app.workspace.onLayoutReady(async () => {
       await plugin.storage.migrateLegacy(); if (plugin.stopped) return;
       await plugin.indexAll(); if (plugin.stopped) return;
-      await plugin.enableShell();
+      await plugin.enableShell({ startup: true });
     });
   
 }

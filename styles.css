@@ -87,6 +87,15 @@ body.is-mobile.mneme-shell .workspace {
   box-sizing: border-box;
   padding-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
 }
+/* Android resizes the workspace for the keyboard, but its fixed drawer needs
+   the same adjustment to keep search and the toolbar above the keyboard. */
+body.is-mobile.mneme-shell .workspace-drawer.mod-left { height: calc(100dvh - var(--keyboard-height, 0px)); }
+/* Vault switching and native settings are available in Mneme's settings panel. */
+body.is-mobile.mneme-shell .workspace-drawer.mod-left .workspace-drawer-header { display: none; }
+/* The single archive panel needs no tab selector; keep the vault switcher. */
+body.is-mobile.mneme-shell .workspace-drawer.mod-left .mneme-only-archive-selector { display: none; }
+/* The native drawer fade must not wash out the archive's bottom controls. */
+body.is-mobile.mneme-shell .workspace-leaf-content.mneme-archive-view::after { content: none; display: none; }
 body.mneme-shell .workspace-split.mod-root { background: var(--mneme-paper); }
 body.mneme-shell .workspace-split.mod-left-split { border-right: 1px solid var(--mneme-line); }
 body.mneme-shell .workspace-split.mod-left-split .workspace-leaf-content { background: var(--mneme-panel); }
@@ -118,7 +127,6 @@ body .mneme-brand { padding: 24px 26px 22px; display: flex; align-items: center;
 body .mneme-brand-text { min-width: 0; }
 body .mneme-wordmark { font-size: 35px; font-weight: 650; letter-spacing: -2px; line-height: .95; }
 body .mneme-brain-logo.mneme-brand-logo { width: 64px; height: 56px; object-fit: contain; flex: 0 0 auto; }
-body .mneme-archive-controls { padding: 0 22px; flex: 0 0 auto; }
 body .mneme-new {
   width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px;
   border: 1px solid #cf2c22; border-radius: 4px; background: #cf2c22; color: #fffaf7;
@@ -172,6 +180,7 @@ body .mneme-calendar-legend i { width: 3px; height: 3px; border-radius: 50%; bac
 body .mneme-text-button { padding: 2px 0; min-height: 20px; height: auto; border: none; border-radius: 0; background: transparent; color: #74766e; font-size: 10px; }
 body .mneme-text-button:hover { color: #cf2c22; }
 body .mneme-list-heading { display: flex; justify-content: space-between; align-items: center; min-height: 37px; margin: 0 22px; padding: 10px 0 8px; border-top: 1px solid #cecec4; gap: 9px; }
+body .mneme-list-heading[hidden] { display: none; }
 body .mneme-list-label { font-size: 9px; font-weight: 600; color: #77796f; letter-spacing: .9px; text-transform: uppercase; }
 body .mneme-list-heading .mneme-text-button { flex: 0 0 auto; }
 body .mneme-notes { min-height: 0; overflow-y: auto; flex: 1; padding: 0 14px 20px; scrollbar-width: thin; scrollbar-color: #c5c7ba transparent; overscroll-behavior: contain; }
@@ -200,14 +209,38 @@ body .mneme-list-empty-icon svg { width: 24px; height: 24px; stroke-width: 1.1; 
 body .mneme-list-empty p { font-size: 12px; margin: 8px 0; line-height: 1.5; color: #717468; }
 body .mneme-list-empty > span:not(.mneme-list-empty-icon) { font-size: 10px; display: block; line-height: 1.6; }
 body .mneme-list-empty .mneme-text-button { margin-top: 12px; color: #cf2c22; }
-body .mneme-footer { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 12px 24px; border-top: 1px solid #d6d5cc; flex: 0 0 auto; gap: 5px; }
-body .mneme-sync { display: inline-flex; align-items: center; gap: 7px; color: #8a8d7f; height: 28px; min-width: 0; padding: 0; border: none; background: transparent; font-size: 9px; text-align: left; }
-body .mneme-sync:is(:hover, .mobile-tap) { color: #505449; }
-body .mneme-sync-dot { display: block; width: 4px; height: 4px; flex: 0 0 auto; border-radius: 50%; background: #7b8b6b; }
-body .mneme-sync.is-warning .mneme-sync-dot { background: #b38a59; }
-body .mneme-sync.is-busy .mneme-sync-dot { background: #cf2c22; animation: mneme-pulse 1.1s infinite alternate; }
-body .mneme-footer .mneme-icon-button { width: 25px; height: 25px; color: #969a8b; }
-body .mneme-footer .mneme-icon-button svg { width: 15px; height: 15px; }
+body .mneme-archive-panels { flex: 0 1 auto; min-height: 0; max-height: min(52dvh, 350px); overflow-y: auto; padding: 0 22px; overscroll-behavior: contain; }
+body .mneme-archive-panels [hidden] { display: none; }
+body .mneme-search-panel { border-top: 1px solid #d6d5cc; }
+body .mneme-search-panel .mneme-search { margin: 10px 0 14px; }
+body .mneme-archive-panels .mneme-calendar { margin: 0; padding: 14px 0 16px; border-top: 1px solid #d6d5cc; }
+body .mneme-settings-panel { display: flex; flex-direction: column; gap: 2px; padding: 8px 0 12px; border-top: 1px solid #d6d5cc; }
+body .mneme-settings-option {
+  display: flex; align-items: center; gap: 11px; width: 100%; min-height: 40px; height: auto;
+  padding: 9px 8px; border: 1px solid transparent; border-radius: 3px; background: transparent;
+  color: #52544b; text-align: left; font-size: 12px; line-height: 1.4;
+}
+body .mneme-settings-option:is(:hover, .mobile-tap) { background: rgba(45, 46, 40, .055); color: #292a27; }
+body .mneme-settings-icon { display: inline-flex; align-items: center; flex: 0 0 18px; color: #7b7d74; }
+body .mneme-settings-icon svg { width: 17px; height: 17px; stroke-width: 1.65; }
+body .mneme-settings-label { flex: 1; min-width: 0; }
+body .mneme-settings-divider { width: 100%; height: 1px; min-height: 1px; margin: 6px 0; border: 0; background: #d6d5cc; }
+body .mneme-footer { display: flex; align-items: center; padding: 11px 22px 13px; border-top: 1px solid #d6d5cc; flex: 0 0 auto; }
+body .mneme-toolbar { --mneme-toolbar-icon-size: 21px; display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px; }
+body .mneme-toolbar .mneme-toolbar-button {
+  position: relative; width: 44px; min-width: 44px; height: 44px; padding: 10px;
+  border: 1px solid transparent; border-radius: 4px; background: transparent; color: #73756d;
+}
+body .mneme-toolbar .mneme-toolbar-button:is(:focus, :focus-visible) { outline: none; outline-offset: 0; box-shadow: none; }
+body .mneme-toolbar .mneme-toolbar-button svg { width: var(--mneme-toolbar-icon-size); height: var(--mneme-toolbar-icon-size); flex-shrink: 0; stroke-width: 1.65; }
+body .mneme-toolbar .mneme-toolbar-button:is(:hover, .mobile-tap) { background: transparent; color: #cf2c22; }
+body .mneme-toolbar .mneme-toolbar-button.is-active { background: transparent; color: #cf2c22; }
+body .mneme-toolbar .mneme-toolbar-button.is-active::after {
+  position: absolute; content: ''; width: var(--mneme-toolbar-icon-size); height: 2px;
+  bottom: 3px; left: 50%; transform: translateX(-50%); background: #cf2c22; pointer-events: none;
+}
+body .mneme-toolbar .mneme-toolbar-new { background: #cf2c22; color: #fffaf7; border-color: #cf2c22; }
+body .mneme-toolbar .mneme-toolbar-new:is(:hover, .mobile-tap) { background: #b7231b; color: #fffaf7; border-color: #b7231b; }
 body .mneme-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 body .mneme-note-header { display: flex; flex: 0 0 auto; align-items: center; gap: 16px; height: 76px; min-height: 76px; padding: 0 30px; border-bottom: 1px solid #dfdfd5; color: #777a6d; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; background: #f5f4ef; }
 body .mneme-note-date { display: flex; align-items: baseline; gap: 14px; flex: 1; min-width: 0; }
@@ -252,9 +285,7 @@ body .mneme-blank-new svg { width: 16px; height: 16px; }
 body .mneme-blank-shortcut { font-size: 9px; color: #a7ab9b; margin-top: 15px; letter-spacing: .05px; }
 body .mneme-blank-foot { display: flex; justify-content: space-between; gap: 15px; padding: 25px 38px; color: #a0a491; font-size: 9px; letter-spacing: .25px; }
 body .mneme-foot-number { font-variant-numeric: tabular-nums; letter-spacing: 1px; }
-@keyframes mneme-pulse { from { opacity: .35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  body .mneme-sync.is-busy .mneme-sync-dot { animation: none; }
   body .mneme-card, body .mneme-new { transition: none; }
 }
 @media (max-height: 760px) {
@@ -295,4 +326,4 @@ body:not(.mneme-shell) .mneme-archive { min-height: 500px; }
 
 /* Native mobile tap feedback uses the same backgrounds as Mneme hover states. */
 body .mneme-period.mobile-tap, body .mneme-scale.mobile-tap,
-body .mneme-text-button.mobile-tap, body .mneme-sync.mobile-tap { background: transparent; }
+body .mneme-text-button.mobile-tap { background: transparent; }

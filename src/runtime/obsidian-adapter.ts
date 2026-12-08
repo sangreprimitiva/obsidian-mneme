@@ -18,10 +18,16 @@ export function composingKey(event: KeyboardEvent): boolean {
 }
 
 interface AppSettings { open(): void; openTabById(id: string): void; }
+interface AppCommands { executeCommandById(id: string): boolean; }
 export interface SyncIntegration { state?: { conflicts?: unknown[]; lastError?: string | null }; settings?: { autoSync?: boolean }; busy?: boolean; hasToken?(): boolean; openStatus?(): void; }
-interface AppInternals { setting: AppSettings; plugins?: { plugins?: Record<string, unknown> }; }
-/** Obsidian does not expose settings/plugin lookup in its public typings. */
+interface AppInternals { setting: AppSettings; commands: AppCommands; plugins?: { plugins?: Record<string, unknown> }; }
+/** Obsidian does not expose settings, command execution or plugin lookup in its public typings. */
 export const appInternals = (app: App): AppInternals => app as App & AppInternals;
+/** Both desktop and mobile implement this command with their native picker. */
+export function openVaultSwitcher(app: App): void {
+  const commands = appInternals(app).commands;
+  if (commands.executeCommandById('app:switch-vault') === false) commands.executeCommandById('app:open-vault');
+}
 export function syncIntegration(app: App): SyncIntegration | undefined {
   const candidate = appInternals(app).plugins?.plugins?.['github-app-sync'];
   return candidate && typeof candidate === 'object' ? candidate : undefined;

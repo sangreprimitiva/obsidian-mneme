@@ -39,11 +39,13 @@ Requires **Obsidian 1.13.0 or later**. See [manifest.json](manifest.json) for th
 
 4. Restart Obsidian and enable **Mneme** in **Settings → Community plugins**. Enable community plugins first if prompted.
 
-Mneme opens its workspace when enabled. Its logo is included, so no additional assets or sample notes are required. To update, disable Mneme, replace the three files with those from the new release, and enable it again.
+Mneme opens its workspace when enabled and selects the most recent thought by its filename date, in reading mode. On mobile, the sidebar starts closed so the thought is visible immediately. Its logo is included, so no additional assets or sample notes are required. To update, disable Mneme, replace the three files with those from the new release, and enable it again.
 
 ## Writing and navigation
 
-Create a thought with the archive's main button or Ctrl/Cmd + N. Mneme creates the required year and month folders automatically, using local time:
+The archive's bottom row contains four icon buttons: search, calendar, settings, and new thought. Search, calendar, and settings open as panels above the controls. A short red line beneath the selected icon identifies the active panel. Settings lists synchronization and language, followed by vault switching and Obsidian settings in a separate group. On mobile, these actions replace the native vault-switching row.
+
+Create a thought with the **+** button or Ctrl/Cmd + N. Mneme creates the required year and month folders automatically, using local time:
 
 ```text
 Pensamientos/
@@ -60,7 +62,7 @@ Each new note starts with `# ` and the cursor ready for a title. Write the body 
 
 The book and pencil controls select reading and editing mode. Save appears during editing; selecting reading mode also saves pending changes before switching. Obsidian's normal automatic saving continues to work.
 
-The archive, calendar, text and tag search, image previews, editing, and deletion work across the organized notes. Other vault files remain available through Obsidian. Use the archive's options menu to restore the standard Obsidian workspace; disabling Mneme also restores it.
+The archive, calendar, text and tag search, image previews, editing, and deletion work across the organized notes. Use the settings panel to switch vaults or open Obsidian's settings. Disabling Mneme restores the standard Obsidian workspace, where all vault files remain accessible.
 
 | Action | Shortcut |
 | --- | --- |

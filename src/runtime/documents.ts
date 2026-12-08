@@ -29,6 +29,14 @@ export function setShell(workspace: Workspace, enabled: boolean, openingDocument
  * native views intact when quiet mode is turned off or the plugin unloads.
  */
 export function updateSidebarVisibility(doc: Document, enabled: boolean): void {
+  // Mobile vault switching has a separate header. Only mark the panel picker
+  // when its list has no alternative to the archive, and undo stale markers.
+  const leftOptions = new Set(enabled ? doc.querySelectorAll<HTMLElement>('.workspace-drawer.mod-left .workspace-drawer-tab-options') : []);
+  const markedOptions = doc.querySelectorAll<HTMLElement>('.mneme-only-archive-selector');
+  for (const options of new Set([...leftOptions, ...markedOptions])) {
+    const panels = leftOptions.has(options) ? options.querySelectorAll<HTMLElement>('.workspace-drawer-tab-options-list .workspace-tab-header') : [];
+    options.classList.toggle('mneme-only-archive-selector', panels.length === 1 && panels[0]?.dataset.type === 'mneme-archive');
+  }
   if (!enabled) {
     // A native leaf may have moved outside the sidebar since it was marked.
     for (const container of doc.querySelectorAll<HTMLElement>('.mneme-native-sidebar')) container.classList.toggle('mneme-native-sidebar', false);
